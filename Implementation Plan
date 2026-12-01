@@ -1,0 +1,149 @@
+# Ethiopian Restaurant Booking & Management Website
+## Production System Architecture Plan (cPanel Optimized)
+
+## 1️⃣ Project Goal
+Design and develop a modern, scalable, mobile-first, and SEO-optimized digital platform for a local Ethiopian restaurant.
+
+The system will:
+- Automate table reservations
+- Manage private room & event bookings
+- Feature a bilingual digital menu (English & Amharic)
+- Send automated email confirmations
+- Provide a full admin dashboard
+- Allow complete landing page customization from admin
+- Support future online payment integration (Chapa / Telebirr)
+
+The system will be engineered for stability on cPanel hosting while remaining flexible for future growth.
+
+## 2️⃣ Final Technology Stack (cPanel Compatible)
+
+### Backend Framework
+- **Laravel 11 (PHP 8.2+)**:
+  - Native support on cPanel.
+  - Excellent routing, validation, and security.
+  - Built-in queue & email handling.
+  - Clean MVC structure & easy future API expansion.
+
+### Frontend Strategy
+- **Laravel Blade + Tailwind CSS + Alpine.js**:
+  - Fully server-rendered (great for SEO).
+  - No Node.js server required.
+  - Lightweight & fast, perfect for shared hosting.
+  - Easy to maintain.
+
+### Database
+- **MySQL 8+ (cPanel default)**:
+  - Fully supported in cPanel.
+  - ACID compliant.
+  - Reliable transaction support, suitable for reservation concurrency control.
+
+### Authentication
+- **Laravel Sanctum**:
+  - Used for Admin authentication, Protected `/admin` routes, Secure session handling.
+
+### Email System
+- Option 1 (Default): SMTP via cPanel mail server.
+- Option 2 (Recommended): Resend SMTP integration for better deliverability.
+- Emails sent: Booking received, Booking approved, Booking rejected, Reminder notifications (optional).
+
+### Hosting Environment
+- cPanel Shared Hosting or VPS.
+- PHP 8.2+, MySQL 8+, SSL Enabled.
+- Cron Jobs for scheduled tasks.
+
+## 3️⃣ System Architecture Overview
+```mermaid
+graph TD
+    Client[Client Browser] -->|HTTP Request| Routes[Laravel Web Routes]
+    Routes --> Controllers[Controllers]
+    Controllers --> Services[Services Layer - Business Logic]
+    Services --> Database[(MySQL Database)]
+    Services --> MailQueue[Mail Queue System]
+```
+Admin Panel is part of the same Laravel application under `/admin`. No separate backend server required.
+
+## 4️⃣ Updated Database Schema
+
+### Users (Admin & Staff)
+- `id` (UUID), `name`, `email` (unique), `password`, `role` (ADMIN, STAFF), `created_at`
+
+### Bookings
+- `id` (UUID), `customer_name`, `customer_email`, `customer_phone`, `date`, `time_slot`, `guest_count`
+- `booking_type` (TABLE, PRIVATE_ROOM), `room_id` (nullable), `status` (PENDING, APPROVED, REJECTED, CANCELLED)
+- `special_requests` (nullable), `email_sent` (boolean), `created_at`
+
+### RoomsTables
+- `id` (UUID), `name_or_number`, `capacity`, `type` (GENERAL_FLOOR, PRIVATE_ROOM), `is_available` (boolean)
+
+### Categories
+- `id` (UUID), `name_en`, `name_am`
+
+### MenuItems
+- `id` (UUID), `category_id`, `name_en`, `name_am`, `description_en` (nullable), `description_am` (nullable), `price`, `image_url`, `is_available`
+
+## 🆕 5️⃣ Landing Page Customization
+To allow full customization from admin:
+
+### SiteSettings Table
+- `id`, `hero_title_en`, `hero_title_am`, `hero_subtitle_en`, `hero_subtitle_am`, `hero_image_url`
+- `about_text_en`, `about_text_am`, `contact_phone`, `contact_email`, `address_en`, `address_am`
+- `facebook_url`, `instagram_url`, `tiktok_url`, `opening_hours`, `seo_title`, `seo_description`, `updated_at`
+
+### Optional Advanced CMS (Recommended for Flexibility)
+**ContentBlocks Table**:
+- `id`, `page` (HOME, ABOUT, CONTACT), `type` (HERO, TEXT, IMAGE, CTA)
+- `title_en`, `title_am`, `body_en`, `body_am`, `image_url`, `display_order`, `is_active`
+
+This allows reordering homepage sections, toggling sections on/off, and adding new sections without code changes.
+
+## 6️⃣ Booking Concurrency & Overbooking Protection
+To prevent double booking:
+1. Inside booking controller: Begin MySQL transaction.
+2. Use `SELECT ... FOR UPDATE` on capacity check.
+3. Validate total booked capacity.
+4. Insert booking if valid -> Commit transaction.
+
+This ensures no two users can exceed capacity simultaneously and holiday traffic is safely handled.
+
+## 7️⃣ Customer Booking Flow
+1. User visits mobile-first homepage.
+2. Clicks **“Book a Table”**.
+3. Selects date & time. System checks real-time availability.
+4. User submits contact info. Booking stored as PENDING.
+5. Customer receives “Booking Received” email.
+6. Admin reviews and approves. Customer receives final confirmation email.
+
+## 8️⃣ Admin Dashboard Features
+Admin can view daily reservations, filter bookings, approve/reject bookings, manage tables/rooms/menu, edit homepage content, manage SEO settings, view analytics, and enable/disable booking times.
+
+## 9️⃣ SEO Strategy
+- **Server-Side Rendering:** Laravel Blade ensures full HTML rendering.
+- **Structured Data (JSON-LD):** Implement Restaurant schema, Menu schema, Options (Hours, Address details).
+- **Multilingual SEO:** URLs (`/en/menu`, `/am/menu`) with proper hreflang tags.
+- **Local SEO:** Google Maps embed, Business contact info in footer, Fast page load & mobile optimization.
+
+## 🔐 10️⃣ Security Best Practices
+- Laravel CSRF protection.
+- Input validation via Form Requests.
+- Password hashing using bcrypt.
+- Throttle middleware for booking form.
+- Strict CORS configuration.
+- Admin route protection middleware (Role-based access control, HTTPS enforced).
+
+## 📦 11️⃣ Future Payment Integration Plan
+**Payments Table** (Future):
+- `id`, `booking_id`, `provider` (CHAPA, TELEBIRR), `transaction_reference`, `amount`, `status`, `paid_at`
+
+Integration Strategy incorporates Webhook endpoints and separate `PaymentService` classes requiring no structural refactoring.
+
+## 🎨 12️⃣ UI & Design Direction
+- **Vibe:** Elegant, modern Ethiopian fusion.
+- **Colors:** Deep maroon, Warm gold accents, Dark slate backgrounds.
+- **Design Elements:** Subtle Tibeb geometric patterns, Large food imagery, Clean typography, Smooth hover effects, Dark mode option (optional).
+- **Mobile-first layout** (80% traffic expected from mobile).
+
+## 🗓 13️⃣ Development Roadmap (6 Weeks)
+- **Phase 1 (Week 1-2):** Project setup, DB schema, UI wireframes, CMS foundation.
+- **Phase 2 (Week 3-4):** Core booking logic, admin dashboard, menu management.
+- **Phase 3 (Week 5):** Public website UI, multilingual support, SEO setup.
+- **Phase 4 (Week 6):** Email integration, QA testing, performance optimization, production launch.
